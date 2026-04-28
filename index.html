@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Globals vs. Parameters — CS1430</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    margin: 0;
+    background: #0f1117;
+    color: #e6e6e6;
+    line-height: 1.5;
+  }
+  header {
+    padding: 24px 32px;
+    background: linear-gradient(135deg, #1a1d2e 0%, #2a1d3e 100%);
+    border-bottom: 2px solid #2a2d3e;
+  }
+  h1 { margin: 0 0 6px 0; font-size: 26px; }
+  header p { margin: 0; color: #aaa; font-size: 14px; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px; }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 2px solid #2a2d3e;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .tab {
+    padding: 12px 20px;
+    background: #1a1d2e;
+    border: none;
+    color: #888;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: 8px 8px 0 0;
+    transition: background 0.15s, color 0.15s;
+  }
+  .tab:hover:not(:disabled) { background: #2a2d3e; color: #ddd; }
+  .tab.active { background: #2d3e5a; color: #fff; box-shadow: 0 -2px 0 #4a9eff inset; }
+  .tab:disabled { cursor: not-allowed; opacity: 0.45; }
+  .tab.solved { color: #6cce6c; }
+
+  h2 { margin: 0 0 4px 0; font-size: 22px; }
+  .label {
+    font-weight: 600;
+    margin: 18px 0 6px 0;
+    color: #4a9eff;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .code-block, .expected, textarea.editor {
+    font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    font-size: 13.5px;
+    line-height: 1.6;
+    background: #1a1d2e;
+    border: 1px solid #2a2d3e;
+    border-radius: 8px;
+    color: #e6e6e6;
+  }
+  .code-block { padding: 14px 16px; overflow-x: auto; white-space: pre; margin: 0; }
+  .expected { padding: 10px 14px; white-space: pre-wrap; color: #ccc; border-style: dashed; border-color: #444; margin: 0; }
+  textarea.editor {
+    width: 100%;
+    min-height: 220px;
+    padding: 14px 16px;
+    resize: vertical;
+    tab-size: 4;
+  }
+  textarea.editor:focus { outline: 2px solid #4a9eff; border-color: transparent; }
+
+  .actions { display: flex; gap: 12px; margin-top: 14px; }
+  button.run, button.reset {
+    border-radius: 6px;
+    padding: 9px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button.run { background: #4a9eff; color: #fff; border: none; }
+  button.run:hover:not(:disabled) { background: #3a8aef; }
+  button.run:disabled { background: #555; cursor: wait; }
+  button.reset { background: transparent; color: #888; border: 1px solid #444; }
+  button.reset:hover { border-color: #888; color: #ccc; }
+
+  .instructions {
+    background: #1a1d2e;
+    border-left: 3px solid #4a9eff;
+    padding: 12px 16px;
+    border-radius: 0 6px 6px 0;
+    margin: 14px 0 0 0;
+    font-size: 14px;
+  }
+  .instructions p { margin: 0 0 6px 0; }
+  .instructions p:last-child { margin-bottom: 0; }
+  .instructions code {
+    background: #0f1117;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 13px;
+    color: #ffd47a;
+  }
+
+  .result {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    border: 1px solid #2a2d3e;
+    background: #14172a;
+  }
+  .result.success { border-color: #6cce6c; background: #14271a; }
+  .result.failure { border-color: #ff5a5a; background: #2a1414; }
+  .result h3 { margin: 0 0 8px 0; font-size: 17px; }
+  .result.success h3 { color: #6cce6c; }
+  .result.failure h3 { color: #ff5a5a; }
+  .result ul { margin: 6px 0 12px 20px; padding: 0; }
+  .result li { margin: 3px 0; font-size: 14px; }
+
+  .annotated {
+    background: #0f1117;
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin: 8px 0;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 13px;
+    overflow-x: auto;
+  }
+  .annotated .row { display: flex; align-items: flex-start; white-space: pre; padding: 1px 0; }
+  .annotated .row.bad { background: rgba(255, 90, 90, 0.14); }
+  .annotated .lineno { color: #555; width: 32px; flex-shrink: 0; text-align: right; padding-right: 8px; user-select: none; }
+  .annotated .marker { width: 18px; flex-shrink: 0; text-align: center; color: #ff5a5a; font-weight: bold; user-select: none; }
+  .annotated .code { flex: 1; }
+
+  .diff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+  .diff-grid .col h4 { margin: 0 0 4px 0; font-size: 12px; color: #999; text-transform: uppercase; letter-spacing: 0.5px; }
+  .diff-grid pre {
+    background: #0f1117;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 13px;
+    margin: 0;
+    white-space: pre-wrap;
+    min-height: 40px;
+    border: 1px solid #2a2d3e;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .loading {
+    background: #1a1d2e;
+    padding: 14px 18px;
+    border-radius: 8px;
+    color: #aaa;
+    margin-bottom: 16px;
+    border: 1px solid #2a2d3e;
+    font-size: 14px;
+  }
+  .loading.hidden { display: none; }
+
+  .victory { text-align: center; padding: 30px 24px; }
+  .victory .trophy { font-size: 84px; line-height: 1; }
+  .victory h2 {
+    font-size: 38px;
+    background: linear-gradient(90deg, #ffd700, #ff9d3d, #ff5e62);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin: 12px 0 8px 0;
+  }
+  .victory p { color: #bbb; max-width: 540px; margin: 8px auto; }
+  .victory .summary {
+    display: inline-block;
+    text-align: left;
+    background: #1a1d2e;
+    padding: 14px 22px;
+    border-radius: 8px;
+    border: 1px solid #2a2d3e;
+    list-style: none;
+    margin: 22px 0;
+  }
+  .victory .summary li { padding: 4px 0; color: #6cce6c; font-size: 15px; }
+  .victory .summary li::before { content: "✓ "; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Globals vs. Parameters</h1>
+  <p>CS1430 · Rewrite each program so values flow through parameters and return values — not through globals.</p>
+</header>
+
+<main>
+  <div id="loading" class="loading">Loading Python runtime (Pyodide)… first load takes 5–10 seconds.</div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="0">Problem 1</button>
+    <button class="tab" data-tab="1" disabled>🔒 Problem 2</button>
+    <button class="tab" data-tab="2" disabled>🔒 Problem 3</button>
+    <button class="tab" data-tab="3" disabled>🔒 Victory</button>
+  </div>
+
+  <div id="panels"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js"></script>
+<script>
+const PROBLEMS = [
+  {
+    title: "Problem 1 — Reading a Global",
+    description: `
+      <p>The function <code>show_score</code> reads the variable <code>score</code> from outside its own scope. There's no <code>global</code> keyword needed (we're only reading), but the function still depends on a name from the enclosing module.</p>
+      <p><b>Your task:</b> rewrite <code>show_score</code> so <code>score</code> is passed in as a parameter, then update the call sites.</p>
+      <p><i>Module-level variables like <code>score = 100</code> are fine — what matters is that the function doesn't reach outside its own scope.</i></p>
+    `,
+    original: `score = 100
+
+def show_score():
+    print("Your score is:", score)
+
+show_score()
+score = 250
+show_score()
+`,
+    expected: "Your score is: 100\nYour score is: 250"
+  },
+  {
+    title: "Problem 2 — Reading and Writing a Global",
+    description: `
+      <p>This function uses <code>global health</code> so it can both read AND modify the variable. That's a tighter coupling than just reading.</p>
+      <p><b>Your task:</b> rewrite <code>take_damage</code> so <code>health</code> is passed in as a parameter and the new value is <code>return</code>ed. At each call site, capture the returned value back into <code>health</code>.</p>
+    `,
+    original: `health = 100
+
+def take_damage():
+    global health
+    health = health - 25
+    print("Health:", health)
+
+take_damage()
+take_damage()
+take_damage()
+`,
+    expected: "Health: 75\nHealth: 50\nHealth: 25"
+  },
+  {
+    title: "Problem 3 — Two Globals at Once",
+    description: `
+      <p>This function reads and writes <b>two</b> globals. The fix scales the same way: pass both in, return both back.</p>
+      <p><b>Your task:</b> rewrite <code>buy_extra_life</code> to take <code>cash</code> and <code>lives_remaining</code> as parameters and <code>return</code> a tuple of the updated values. Unpack the returned tuple at each call site.</p>
+    `,
+    original: `cash = 50
+lives_remaining = 3
+
+def buy_extra_life():
+    global cash, lives_remaining
+    cash = cash - 20
+    lives_remaining = lives_remaining + 1
+    print("Cash:", cash, "Lives:", lives_remaining)
+
+buy_extra_life()
+buy_extra_life()
+`,
+    expected: "Cash: 30 Lives: 4\nCash: 10 Lives: 5"
+  }
+];
+
+const PY_HELPERS = `
+import ast
+import sys
+import json
+import builtins as _builtins
+from io import StringIO
+
+BUILTINS = set(dir(_builtins))
+
+def _collect_local_names(func_node):
+    names = set()
+    args = func_node.args
+    for a in args.args + args.kwonlyargs + args.posonlyargs:
+        names.add(a.arg)
+    if args.vararg:
+        names.add(args.vararg.arg)
+    if args.kwarg:
+        names.add(args.kwarg.arg)
+    for node in ast.walk(func_node):
+        if isinstance(node, ast.Assign):
+            for t in node.targets:
+                for n in ast.walk(t):
+                    if isinstance(n, ast.Name):
+                        names.add(n.id)
+        elif isinstance(node, (ast.AugAssign, ast.AnnAssign)):
+            for n in ast.walk(node.target):
+                if isinstance(n, ast.Name):
+                    names.add(n.id)
+        elif isinstance(node, ast.For):
+            for n in ast.walk(node.target):
+                if isinstance(n, ast.Name):
+                    names.add(n.id)
+        elif isinstance(node, (ast.With, ast.AsyncWith)):
+            for item in node.items:
+                if item.optional_vars:
+                    for n in ast.walk(item.optional_vars):
+                        if isinstance(n, ast.Name):
+                            names.add(n.id)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node is not func_node:
+            names.add(node.name)
+        elif isinstance(node, ast.ClassDef):
+            names.add(node.name)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                names.add(alias.asname or alias.name.split('.')[0])
+    return names
+
+def _collect_module_names(tree):
+    names = set()
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            for t in node.targets:
+                for n in ast.walk(t):
+                    if isinstance(n, ast.Name):
+                        names.add(n.id)
+        elif isinstance(node, (ast.AugAssign, ast.AnnAssign)):
+            for n in ast.walk(node.target):
+                if isinstance(n, ast.Name):
+                    names.add(n.id)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            names.add(node.name)
+        elif isinstance(node, ast.ClassDef):
+            names.add(node.name)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                names.add(alias.asname or alias.name.split('.')[0])
+    return names
+
+def analyze(source):
+    issues = []
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as e:
+        return {"syntax_error": True, "issues": [{"line": e.lineno or 1, "msg": "Syntax error: " + (e.msg or '')}]}
+    module_names = _collect_module_names(tree)
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            local_names = _collect_local_names(node)
+            for sub in ast.walk(node):
+                if isinstance(sub, ast.Global):
+                    for nm in sub.names:
+                        issues.append({"line": sub.lineno, "msg": "'global " + nm + "' — remove this declaration. Pass " + nm + " as a parameter instead."})
+            seen = set()
+            for sub in ast.walk(node):
+                if isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Load):
+                    nm = sub.id
+                    if nm in local_names or nm in BUILTINS:
+                        continue
+                    if nm in module_names:
+                        key = (sub.lineno, nm)
+                        if key in seen:
+                            continue
+                        seen.add(key)
+                        issues.append({"line": sub.lineno, "msg": "'" + nm + "' is a global being read inside function '" + node.name + "'. Pass it in as a parameter."})
+    return {"syntax_error": False, "issues": issues}
+
+def run_code(source):
+    out = StringIO()
+    err = None
+    old = sys.stdout
+    sys.stdout = out
+    try:
+        exec(compile(source, "<student>", "exec"), {})
+    except Exception as e:
+        err = type(e).__name__ + ": " + str(e)
+    finally:
+        sys.stdout = old
+    return out.getvalue(), err
+
+def check_code(source, expected):
+    a = analyze(source)
+    if a["syntax_error"]:
+        return json.dumps({"ok": False, "issues": a["issues"], "stdout": "", "expected": expected, "output_matches": False, "runtime_error": None})
+    stdout, runtime_error = run_code(source)
+    output_matches = stdout.strip() == expected.strip()
+    ok = (not a["issues"]) and runtime_error is None and output_matches
+    return json.dumps({
+        "ok": ok,
+        "issues": a["issues"],
+        "stdout": stdout,
+        "expected": expected,
+        "output_matches": output_matches,
+        "runtime_error": runtime_error,
+    })
+`;
+
+const solved = [false, false, false];
+let pyodide = null;
+
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function buildPanels() {
+  const root = document.getElementById('panels');
+  PROBLEMS.forEach((p, i) => {
+    const panel = document.createElement('div');
+    panel.className = 'panel' + (i === 0 ? ' active' : '');
+    panel.dataset.idx = i;
+    panel.innerHTML = `
+      <h2>${p.title}</h2>
+      <div class="instructions">${p.description}</div>
+
+      <div class="label">Original program (uses globals)</div>
+      <pre class="code-block">${escapeHtml(p.original)}</pre>
+
+      <div class="label">Expected output</div>
+      <pre class="expected">${escapeHtml(p.expected)}</pre>
+
+      <div class="label">Your rewrite — pass values, don't reach for globals</div>
+      <textarea class="editor" data-idx="${i}" spellcheck="false">${escapeHtml(p.original)}</textarea>
+
+      <div class="actions">
+        <button class="run" data-idx="${i}" disabled>▶ RUN</button>
+        <button class="reset" data-idx="${i}">↺ Reset to original</button>
+      </div>
+
+      <div class="result" data-idx="${i}" style="display:none"></div>
+    `;
+    root.appendChild(panel);
+  });
+
+  const victory = document.createElement('div');
+  victory.className = 'panel';
+  victory.dataset.idx = 3;
+  victory.innerHTML = `
+    <div class="victory">
+      <div class="trophy">🏆</div>
+      <h2>Victory!</h2>
+      <p>You converted three programs from global-state spaghetti to clean, parameterized functions. That's exactly the habit that scales as your programs grow.</p>
+      <ul class="summary">
+        <li>Read-only global → parameter</li>
+        <li>Read/write global → parameter + return</li>
+        <li>Multiple globals → parameters + tuple return</li>
+      </ul>
+      <p><b>Key takeaway:</b> a function that takes what it needs and returns what it changes is easy to test, easy to reuse, and easy to reason about. A function that reaches into module globals is a function whose behavior depends on context you can't see at the call site.</p>
+    </div>
+  `;
+  root.appendChild(victory);
+}
+
+function setActiveTab(idx) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', Number(t.dataset.tab) === idx));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', Number(p.dataset.idx) === idx));
+}
+
+function unlockTab(idx) {
+  const tab = document.querySelector(`.tab[data-tab="${idx}"]`);
+  if (tab) tab.disabled = false;
+}
+
+function markSolved(idx) {
+  solved[idx] = true;
+  const tab = document.querySelector(`.tab[data-tab="${idx}"]`);
+  if (tab) {
+    tab.classList.add('solved');
+    tab.textContent = `✓ Problem ${idx + 1}`;
+  }
+}
+
+function renderResult(idx, source, result) {
+  const panel = document.querySelector(`.result[data-idx="${idx}"]`);
+  panel.style.display = 'block';
+
+  if (result.ok) {
+    panel.className = 'result success';
+    panel.innerHTML = `
+      <h3>✓ Correct! No globals reached, output matches.</h3>
+      <div class="label">Program output</div>
+      <pre class="annotated">${escapeHtml(result.stdout || '(no output)')}</pre>
+      ${idx < 2
+        ? `<p style="margin:10px 0 0 0;color:#bbb">Problem ${idx + 2} is now unlocked — click the tab to continue.</p>`
+        : `<p style="margin:10px 0 0 0;color:#bbb">All three problems solved — the Victory tab is unlocked! 🏆</p>`}
+    `;
+    return;
+  }
+
+  panel.className = 'result failure';
+
+  const lines = source.split('\n');
+  const issuesByLine = {};
+  for (const issue of result.issues) {
+    if (!issuesByLine[issue.line]) issuesByLine[issue.line] = [];
+    issuesByLine[issue.line].push(issue.msg);
+  }
+
+  let annotated = '<div class="annotated">';
+  lines.forEach((line, i) => {
+    const ln = i + 1;
+    const bad = issuesByLine[ln];
+    annotated += `<div class="row${bad ? ' bad' : ''}">`;
+    annotated += `<span class="lineno">${ln}</span>`;
+    annotated += `<span class="marker">${bad ? '✗' : ''}</span>`;
+    annotated += `<span class="code">${escapeHtml(line) || ' '}</span>`;
+    annotated += `</div>`;
+  });
+  annotated += '</div>';
+
+  let issuesList = '';
+  if (result.issues.length) {
+    issuesList = '<div class="label">Issues</div><ul>';
+    for (const it of result.issues) {
+      issuesList += `<li><b>Line ${it.line}:</b> ${escapeHtml(it.msg)}</li>`;
+    }
+    issuesList += '</ul>';
+  }
+
+  let outputSection = '';
+  if (result.runtime_error) {
+    outputSection = `
+      <div class="label">Runtime error</div>
+      <pre class="annotated">${escapeHtml(result.runtime_error)}</pre>
+    `;
+  } else if (!result.output_matches) {
+    outputSection = `
+      <div class="label">Output mismatch</div>
+      <div class="diff-grid">
+        <div class="col"><h4>Your output</h4><pre>${escapeHtml(result.stdout || '(no output)')}</pre></div>
+        <div class="col"><h4>Expected</h4><pre>${escapeHtml(result.expected)}</pre></div>
+      </div>
+    `;
+  }
+
+  let headline = '✗ Not quite — fix the issues below.';
+  if (!result.issues.length && result.runtime_error) headline = '✗ Code crashed — see the error below.';
+  else if (!result.issues.length && !result.output_matches) headline = '✗ No globals reached, but the output doesn\'t match.';
+
+  panel.innerHTML = `
+    <h3>${headline}</h3>
+    ${issuesList}
+    ${result.issues.length ? '<div class="label">Your code (✗ marks lines with issues)</div>' + annotated : ''}
+    ${outputSection}
+  `;
+}
+
+async function runCheck(idx) {
+  if (!pyodide) return;
+  const editor = document.querySelector(`textarea.editor[data-idx="${idx}"]`);
+  const runBtn = document.querySelector(`button.run[data-idx="${idx}"]`);
+  const source = editor.value;
+
+  runBtn.disabled = true;
+  runBtn.textContent = '⏳ Running…';
+
+  try {
+    pyodide.globals.set('__src__', source);
+    pyodide.globals.set('__expected__', PROBLEMS[idx].expected);
+    const json = pyodide.runPython('check_code(__src__, __expected__)');
+    const result = JSON.parse(json);
+
+    renderResult(idx, source, result);
+
+    if (result.ok && !solved[idx]) {
+      markSolved(idx);
+      unlockTab(idx + 1);
+    }
+  } catch (e) {
+    const panel = document.querySelector(`.result[data-idx="${idx}"]`);
+    panel.style.display = 'block';
+    panel.className = 'result failure';
+    panel.innerHTML = `<h3>Internal error</h3><pre class="annotated">${escapeHtml(String(e))}</pre>`;
+  } finally {
+    runBtn.disabled = false;
+    runBtn.textContent = '▶ RUN';
+  }
+}
+
+function attachHandlers() {
+  document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => {
+      if (t.disabled) return;
+      setActiveTab(Number(t.dataset.tab));
+    });
+  });
+
+  document.querySelectorAll('button.run').forEach(b => {
+    b.addEventListener('click', () => runCheck(Number(b.dataset.idx)));
+  });
+
+  document.querySelectorAll('button.reset').forEach(b => {
+    b.addEventListener('click', () => {
+      const idx = Number(b.dataset.idx);
+      const editor = document.querySelector(`textarea.editor[data-idx="${idx}"]`);
+      editor.value = PROBLEMS[idx].original;
+      const result = document.querySelector(`.result[data-idx="${idx}"]`);
+      result.style.display = 'none';
+    });
+  });
+
+  document.querySelectorAll('textarea.editor').forEach(ta => {
+    ta.addEventListener('keydown', e => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = ta.selectionStart, end = ta.selectionEnd;
+        ta.value = ta.value.slice(0, start) + '    ' + ta.value.slice(end);
+        ta.selectionStart = ta.selectionEnd = start + 4;
+      }
+    });
+  });
+}
+
+async function init() {
+  buildPanels();
+  attachHandlers();
+  try {
+    pyodide = await loadPyodide();
+    pyodide.runPython(PY_HELPERS);
+    document.getElementById('loading').classList.add('hidden');
+    document.querySelectorAll('button.run').forEach(b => b.disabled = false);
+  } catch (e) {
+    document.getElementById('loading').textContent = 'Failed to load Python runtime: ' + e;
+  }
+}
+
+init();
+</script>
+</body>
+</html>
